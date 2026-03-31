@@ -1,16 +1,34 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BlogCard from "@/components/BlogCard";
 import CategoryPills from "@/components/CategoryPills";
-import { posts } from "@/data/blog";
-import { Search } from "lucide-react";
+import { Post, categories } from "@/data/blog";
+import { Search, Loader2 } from "lucide-react";
 
 export default function BlogListingContent() {
   const [activeCategory, setActiveCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchPosts = async () => {
+      try {
+        const response = await fetch('/api/posts');
+        const data = await response.json();
+        setPosts(data);
+      } catch (error) {
+        console.error('Failed to fetch posts:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchPosts();
+  }, []);
 
   const filteredPosts = posts.filter(post => {
     const matchesCategory = activeCategory === "All" || post.category === activeCategory;
@@ -57,9 +75,16 @@ export default function BlogListingContent() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10 mb-20">
-            {filteredPosts.map((post) => (
-              <BlogCard key={post.id} post={post} />
-            ))}
+            {loading ? (
+              <div className="col-span-full py-20 flex flex-col items-center justify-center text-primary gap-4">
+                <Loader2 className="animate-spin" size={48} />
+                <p className="font-bold text-lg">Curating the latest insights...</p>
+              </div>
+            ) : (
+              filteredPosts.map((post) => (
+                <BlogCard key={post.id} post={post} />
+              ))
+            )}
           </div>
 
           {filteredPosts.length === 0 && (

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { posts } from "@/data/blog";
+import { getPosts, getPostBySlug } from "@/lib/data";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BlogCard from "@/components/BlogCard";
@@ -15,9 +15,16 @@ interface Props {
   }>;
 }
 
+export async function generateStaticParams() {
+  const posts = await getPosts();
+  return posts.map((post) => ({
+    slug: post.slug,
+  }));
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const post = posts.find((p) => p.slug === slug);
+  const post = await getPostBySlug(slug);
   if (!post) return { title: "Post Not Found" };
   
   return {
@@ -34,12 +41,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BlogDetailPage({ params }: Props) {
   const { slug } = await params;
-  const post = posts.find((p) => p.slug === slug);
+  const post = await getPostBySlug(slug);
 
   if (!post) {
     notFound();
   }
 
+  const posts = await getPosts();
   const relatedPosts = posts
     .filter((p) => p.category === post.category && p.slug !== slug)
     .slice(0, 3);
@@ -89,18 +97,10 @@ export default async function BlogDetailPage({ params }: Props) {
             />
           </div>
 
-          <div className="prose prose-lg dark:prose-invert max-w-none mb-20 leading-relaxed text-secondary">
-            {post.content}
-            <p className="mt-8">
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
-            </p>
-            <blockquote className="border-l-4 border-primary pl-8 my-12 italic text-2xl text-dark dark:text-white font-medium">
-              "Technology is best when it brings people together and solves real-world problems through innovative design."
-            </blockquote>
-            <p>
-              Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Section elements and headings go here as well.
-            </p>
-          </div>
+          <div 
+            className="prose prose-lg dark:prose-invert max-w-none mb-20 leading-relaxed text-secondary"
+            dangerouslySetInnerHTML={{ __html: post.content }}
+          />
 
           <div className="flex items-center justify-between py-8 border-y border-border mb-20">
             <div className="flex items-center space-x-4">
